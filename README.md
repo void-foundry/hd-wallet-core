@@ -1,5 +1,7 @@
 # @void-foundry/hd-wallet-core
 
+![ci](https://github.com/void-foundry/hd-wallet-core/actions/workflows/ci.yml/badge.svg) ![license](https://img.shields.io/badge/license-MIT-blue) ![node](https://img.shields.io/badge/node-22.x-brightgreen) ![npm](https://img.shields.io/npm/v/@void-foundry%2Fhd-wallet-core.svg)
+
 BIP-39/32/44 wallet core plus CLI.
 
 ## Architecture
