@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+.next
+coverage
+artifacts
+cache
+.husky/_
+docs/specs
