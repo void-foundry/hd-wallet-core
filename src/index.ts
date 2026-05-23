@@ -15,7 +15,13 @@ export function mnemonicToSeed(mnemonic: string, passphrase = ''): Uint8Array {
 }
 
 export function validateMnemonic(mnemonic: string): boolean {
-  return mnemonic.trim().split(/\s+/).length >= 12;
+  // Delegated to @scure/bip39 (BIP-39 wordlist + checksum). Loaded lazily so that
+  // build-time / SSR contexts that never call validateMnemonic do not pay the cost.
+  // Implementation note: ADR-005 documents the @scure/* v2 upgrade and the explicit
+  // wordlist import requirement.
+  const { validateMnemonic: scureValidate } = require('@scure/bip39');
+  const { wordlist } = require('@scure/bip39/wordlists/english');
+  return scureValidate(mnemonic, wordlist);
 }
 
 export function deriveKey(seed: Uint8Array, path: string) {
