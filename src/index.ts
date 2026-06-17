@@ -7,6 +7,7 @@ import {
 } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { HDKey } from '@scure/bip32';
+import type { Versions } from '@scure/bip32';
 import {
   PrivateKey,
   Address,
@@ -67,7 +68,7 @@ export function entropyToMnemonic(entropy: Uint8Array): string {
 export function deriveKey(
   seed: Uint8Array,
   path: string,
-  versions = MAINNET_VERSIONS,
+  versions: Versions = MAINNET_VERSIONS,
 ): {
   privateKey: PrivateKey;
   address: Address;
