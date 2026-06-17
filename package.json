@@ -28,7 +28,7 @@
     "commander": "^12.1.0"
   },
   "peerDependencies": {
-    "@void-foundry/crypto-utils": "^0.1.0"
+    "@void-foundry/crypto-utils": "^1.0.0"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.0",
