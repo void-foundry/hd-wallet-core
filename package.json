@@ -25,7 +25,7 @@
     "@scure/bip32": "^2.0.0",
     "@noble/hashes": "^2.0.0",
     "@noble/ciphers": "^2.0.0",
-    "commander": "^12.1.0"
+    "commander": "^15.0.0"
   },
   "peerDependencies": {
     "@void-foundry/crypto-utils": "^1.0.0"
