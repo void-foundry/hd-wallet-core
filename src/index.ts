@@ -24,6 +24,16 @@ export {
 } from '@void-foundry/crypto-utils';
 export type { HexString } from '@void-foundry/crypto-utils';
 
+export {
+  encryptKeystore,
+  decryptKeystore,
+  KeystoreDecryptError,
+  KeystoreFormatError,
+  KeystoreVersionError,
+  PRODUCTION_KDF_PARAMS,
+} from './keystore.js';
+export type { KeystoreJson, KdfParams } from './keystore.js';
+
 export class InvalidMnemonicError extends Error {}
 export class InvalidKeystoreError extends Error {}
 export class InvalidDerivationPathError extends Error {}
@@ -84,18 +94,6 @@ export function deriveKey(
     path,
     index: child.index,
   };
-}
-
-export function encryptKeystore(_privateKey: PrivateKey, _password: string): never {
-  throw new Error(
-    'encryptKeystore not implemented — Phase 20 (HDWL-06) will add AES-256-GCM + scrypt',
-  );
-}
-
-export function decryptKeystore(_blob: unknown, _password: string): never {
-  throw new Error(
-    'decryptKeystore not implemented — Phase 20 (HDWL-06) will add AES-256-GCM + scrypt',
-  );
 }
 
 export function exportXpub(seed: Uint8Array, account = 0): string {
