@@ -7,11 +7,21 @@ import {
 } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { HDKey } from '@scure/bip32';
-import { PrivateKey, Address, privateKeyToAddress } from '@void-foundry/crypto-utils';
+import {
+  PrivateKey,
+  Address,
+  privateKeyToAddress,
+  publicKeyToAddress,
+} from '@void-foundry/crypto-utils';
 import type { HexString } from '@void-foundry/crypto-utils';
 
 // Re-export crypto-utils types and helpers so consumers don't need a separate import
-export { PrivateKey, Address, privateKeyToAddress } from '@void-foundry/crypto-utils';
+export {
+  PrivateKey,
+  Address,
+  privateKeyToAddress,
+  publicKeyToAddress,
+} from '@void-foundry/crypto-utils';
 export type { HexString } from '@void-foundry/crypto-utils';
 
 export class InvalidMnemonicError extends Error {}
@@ -90,4 +100,23 @@ export function exportXpub(seed: Uint8Array, account = 0): string {
   const master = HDKey.fromMasterSeed(seed, MAINNET_VERSIONS);
   const accountKey = master.derive(`m/44'/60'/${account}'`);
   return accountKey.publicExtendedKey;
+}
+
+export function fromXpub(xpub: string): HDKey {
+  const watchKey = HDKey.fromExtendedKey(xpub);
+  // Structural assertion: xpub-derived keys must not hold a private key
+  if (watchKey.privateKey !== null) {
+    throw new InvalidDerivationPathError('xpub input contained private key material');
+  }
+  return watchKey;
+}
+
+export function deriveAddressFromXpub(xpub: string, index: number): Address {
+  const watchKey = HDKey.fromExtendedKey(xpub);
+  // Path is relative to the xpub's depth (account level = m/44'/60'/0')
+  // Absolute: m/44'/60'/0'/0/${index} — expressed as relative: m/0/${index}
+  const child = watchKey.derive(`m/0/${index}`);
+  if (!child.publicKey)
+    throw new InvalidDerivationPathError('Could not derive public key from xpub');
+  return publicKeyToAddress(child.publicKey);
 }
