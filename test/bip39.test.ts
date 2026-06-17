@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { entropyToMnemonic, mnemonicToSeedSync } from '../src/index';
+import { entropyToMnemonic, mnemonicToSeedSync, mnemonicToSeed } from '../src/index';
 
 describe('BIP-39 entropyToMnemonic (Trezor vectors)', () => {
   const vectors = [
@@ -44,5 +44,29 @@ describe('BIP-39 mnemonicToSeedSync (Trezor vectors, passphrase=TREZOR)', () => 
   it.each(vectors)('mnemonic → seed (passphrase=TREZOR)', ({ mnemonic, seed }) => {
     const derived = mnemonicToSeedSync(mnemonic, 'TREZOR');
     expect(Buffer.from(derived).toString('hex')).toBe(seed);
+  });
+});
+
+describe('BIP-39 mnemonicToSeedSync error path', () => {
+  it('throws InvalidMnemonicError for invalid mnemonic', () => {
+    expect(() => mnemonicToSeedSync('invalid mnemonic phrase here')).toThrow(
+      'Invalid or misspelled mnemonic',
+    );
+  });
+});
+
+describe('BIP-39 mnemonicToSeed (async variant)', () => {
+  it('async mnemonicToSeed returns the same bytes as mnemonicToSeedSync', async () => {
+    const mnemonic =
+      'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+    const sync = mnemonicToSeedSync(mnemonic, 'TREZOR');
+    const async_ = await mnemonicToSeed(mnemonic, 'TREZOR');
+    expect(Buffer.from(async_).toString('hex')).toBe(Buffer.from(sync).toString('hex'));
+  });
+
+  it('async mnemonicToSeed throws InvalidMnemonicError for invalid mnemonic', async () => {
+    await expect(async () => mnemonicToSeed('invalid mnemonic phrase here')).rejects.toThrow(
+      'Invalid or misspelled mnemonic',
+    );
   });
 });

@@ -25,6 +25,8 @@ export interface ResolveKeyOpts {
   password?: string;
   stdinPassphrase?: boolean;
   kdfParams?: KdfParams;
+  /** Injected in tests to replace the /dev/stdin read. Defaults to the real stdin reader. */
+  readStdin?: () => string;
 }
 
 type ResolveKeyResult =
@@ -37,7 +39,7 @@ type ResolveKeyResult =
 
 function resolvePassphrase(opts: ResolveKeyOpts): string {
   if (opts.stdinPassphrase) {
-    return readFileSync('/dev/stdin', 'utf-8').trim();
+    return opts.readStdin ? opts.readStdin() : readFileSync('/dev/stdin', 'utf-8').trim();
   }
   return opts.password ?? '';
 }
@@ -107,6 +109,7 @@ export interface RunDeriveOpts {
   mnemonic?: string;
   password?: string;
   stdinPassphrase?: boolean;
+  readStdin?: () => string;
   index?: number;
   account?: number;
   path?: string;

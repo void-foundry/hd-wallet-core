@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { mnemonicToSeedSync, exportXpub, deriveAddressFromXpub, deriveKey } from '../src/index';
+import {
+  mnemonicToSeedSync,
+  exportXpub,
+  deriveAddressFromXpub,
+  deriveKey,
+  fromXpub,
+  MAINNET_VERSIONS,
+  InvalidDerivationPathError,
+} from '../src/index';
 import { HDKey } from '@scure/bip32';
 
 describe('xpub watch-only wallet (HDWL-05)', () => {
@@ -50,5 +58,19 @@ describe('xpub watch-only wallet (HDWL-05)', () => {
     const watchKey = HDKey.fromExtendedKey(xpub);
     // m/0' is hardened — must throw because no private key
     expect(() => watchKey.derive("m/0'")).toThrow();
+  });
+});
+
+describe('fromXpub defensive guard (private key material)', () => {
+  const PORTFOLIO_MNEMONIC =
+    'erosion alien occur share addict office hip pumpkin spoon egg drift supreme';
+
+  it('fromXpub throws InvalidDerivationPathError when passed an xprv (private key material present)', () => {
+    const seed = mnemonicToSeedSync(PORTFOLIO_MNEMONIC);
+    const master = HDKey.fromMasterSeed(seed, MAINNET_VERSIONS);
+    const accountKey = master.derive("m/44'/60'/0'");
+    // xprv contains private key material — fromXpub must reject it
+    const xprv = accountKey.privateExtendedKey!;
+    expect(() => fromXpub(xprv)).toThrow(InvalidDerivationPathError);
   });
 });

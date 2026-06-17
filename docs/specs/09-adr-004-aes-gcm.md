@@ -233,3 +233,42 @@ The keystore format (HDWL-04 §Keystore JSON Format) includes a `kdf` field that
 - HDWL-04 (Keystore spec, plan 03-02): the normative keystore format contract; the IV Freshness section is cross-referenced from §Consequences above
 - HDWL-07 (TDD spec, plan 03-03): Section 5 contains the round-trip test and the IV-reuse sentinel test that gate this ADR's correctness
 - CLAUDE.md §"Project 2: hd-wallet-core" — the project tech stack table; the PBKDF2-to-scrypt deviation is documented in §Consequences §PBKDF2 deviation note above
+
+---
+
+## Amendment — Phase 20 (2026-06-17): N = 2^14 → N = 2^17
+
+**Status:** Accepted (amendment to ADR-004, 2026-05-16)
+**Requirement:** HDWL-06, D-01
+
+### What Changed
+
+The normative scrypt parameter `N` is updated from `2^14` (16,384) to `2^17` (131,072).
+`PRODUCTION_KDF_PARAMS` in `src/keystore.ts` is the single source of truth.
+
+### Why
+
+The 2017 RFC 7914 §2 recommendation of `N = 16384` targeted interactive logins with <1s
+latency on 2016-era hardware. The 2025 OWASP Password Storage Cheat Sheet recommends
+`N ≥ 131072` for new systems, reflecting both stronger hardware available to attackers
+and the shift toward using keystores for long-lived credential storage rather than
+session authentication.
+
+The memory cost increases from 128 × N × r = 16 MiB to 128 MiB per derivation.
+Per-unlock latency increases from ~100ms to ~500ms–1s on a 2024 laptop. This is
+acceptable for a CLI tool that decrypts once per invocation. It is NOT acceptable for
+a server that decrypts on every request — a future `version: 2` could store `N` in the
+keystore JSON to allow per-keystore parameter selection.
+
+### Compatibility
+
+Breaking change. Keystores encrypted with `0.1.0` (N=2^14) will fail to decrypt with
+`1.0.0` because the derived key will differ. Since `hd-wallet-core@0.1.0` was
+pre-release with no stable consumers, this is acceptable. The `1.0.0` release codifies
+N=2^17 as the normative default.
+
+### Testability
+
+`encryptKeystore` accepts an optional `kdfParams` argument for test speed. Tests that
+do not require the default N must pass `{ N: 2, r: 1, p: 1, dkLen: 32 }`. At minimum
+one test MUST use the default to assert `PRODUCTION_KDF_PARAMS.N === 131072`.

@@ -191,3 +191,80 @@ describe('Group 6 — Error paths', () => {
     );
   });
 });
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Group 7 — runSign via keystore (covers the !resolved.fromMnemonic branch in runSign)
+// ──────────────────────────────────────────────────────────────────────────────
+describe('Group 7 — runSign via keystore', () => {
+  it('signs via keystore and returns the correct signer address', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'hd-wallet-sign-test-'));
+    const tmpPath = join(tmpDir, 'wallet.keystore.json');
+
+    const seed = mnemonicToSeedSync(METAMASK_MNEMONIC);
+    const { privateKey } = deriveKey(seed, "m/44'/60'/0'/0/0");
+    const keystoreBlob = encryptKeystore(privateKey, 'pw', fastParams);
+    writeFileSync(tmpPath, JSON.stringify(keystoreBlob));
+
+    try {
+      const result = runSign({
+        keystore: tmpPath,
+        password: 'pw',
+        message: 'hello from keystore',
+        kdfParams: fastParams,
+      });
+      expect(result.signer.toLowerCase()).toBe(METAMASK_ADDRESS);
+      expect(result.message).toBe('hello from keystore');
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Group 8 — Sepolia (testnet) network branches
+// ──────────────────────────────────────────────────────────────────────────────
+describe('Group 8 — Sepolia network branches', () => {
+  it('runGenerate with network=sepolia returns tprv root key', () => {
+    const result = runGenerate({ words: 12, network: 'sepolia' });
+    expect(result.mnemonic.split(' ').length).toBe(12);
+    // testnet extended private key prefix is 'tprv'
+    expect(result.rootKey).toMatch(/^tprv/);
+  });
+
+  it('runDerive with network=sepolia does not throw', () => {
+    const result = runDerive({ mnemonic: METAMASK_MNEMONIC, index: 0, network: 'sepolia' });
+    expect(result.address).toMatch(/^0x[0-9a-fA-F]{40}$/);
+  });
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Group 8 — runExportXpub error paths (missing mnemonic, invalid mnemonic)
+// ──────────────────────────────────────────────────────────────────────────────
+describe('Group 9 — runExportXpub error paths', () => {
+  it('throws when neither --keystore nor --mnemonic is provided to export-xpub', () => {
+    expect(() => runExportXpub({})).toThrow('Must provide --keystore or --mnemonic');
+  });
+
+  it('throws on invalid mnemonic passed to runExportXpub', () => {
+    expect(() => runExportXpub({ mnemonic: 'invalid mnemonic phrase here' })).toThrow(
+      'Invalid mnemonic',
+    );
+  });
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Group 9 — stdinPassphrase branch (resolvePassphrase)
+// ──────────────────────────────────────────────────────────────────────────────
+describe('Group 10 — stdinPassphrase branch', () => {
+  it('runDerive reads passphrase from stdin when stdinPassphrase=true', () => {
+    // Use the injectable readStdin option to avoid touching /dev/stdin in tests
+    const result = runDerive({
+      mnemonic: METAMASK_MNEMONIC,
+      stdinPassphrase: true,
+      readStdin: () => '',
+      index: 0,
+    });
+    // passphrase='' is the BIP-39 default — should still derive the MetaMask address
+    expect(result.address.toLowerCase()).toBe(METAMASK_ADDRESS);
+  });
+});

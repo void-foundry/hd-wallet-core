@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { HDKey } from '@scure/bip32';
-import { MAINNET_VERSIONS, mnemonicToSeedSync, deriveKey } from '../src/index';
+import {
+  MAINNET_VERSIONS,
+  mnemonicToSeedSync,
+  deriveKey,
+  InvalidDerivationPathError,
+} from '../src/index';
 import { PrivateKey, privateKeyToAddress } from '@void-foundry/crypto-utils';
 
 describe('BIP-32 Test Vector 1 — HDKey.fromMasterSeed', () => {
@@ -54,6 +59,14 @@ describe('MetaMask cross-check vector (portfolio-unique)', () => {
   it('the expected address matches lowercase 0x + 40 hex shape', () => {
     expect(EXPECTED_ADDRESS).toMatch(/^0x[0-9a-f]{40}$/);
     expect(EXPECTED_ADDRESS).toBe(EXPECTED_ADDRESS.toLowerCase());
+  });
+});
+
+describe('deriveKey error paths', () => {
+  it('throws InvalidDerivationPathError when path does not start with m/', () => {
+    const mnemonic = 'erosion alien occur share addict office hip pumpkin spoon egg drift supreme';
+    const seed = mnemonicToSeedSync(mnemonic);
+    expect(() => deriveKey(seed, "44'/60'/0'/0/0")).toThrow(InvalidDerivationPathError);
   });
 });
 
