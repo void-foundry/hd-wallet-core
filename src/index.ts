@@ -37,10 +37,12 @@ export function generateMnemonic(words: 12 | 24 = 12): string {
 }
 
 export function mnemonicToSeedSync(mnemonic: string, passphrase = ''): Uint8Array {
+  if (!validateMnemonic(mnemonic)) throw new InvalidMnemonicError('Invalid or misspelled mnemonic');
   return scureMnemonicToSeedSync(mnemonic, passphrase);
 }
 
 export function mnemonicToSeed(mnemonic: string, passphrase = ''): Promise<Uint8Array> {
+  if (!validateMnemonic(mnemonic)) throw new InvalidMnemonicError('Invalid or misspelled mnemonic');
   return scureMnemonicToSeed(mnemonic, passphrase);
 }
 
@@ -84,16 +86,16 @@ export function deriveKey(
   };
 }
 
-export function encryptKeystore(privateKey: PrivateKey, password: string) {
-  return {
-    version: 1,
-    crypto: { ciphertext: privateKey.unwrap(), kdf: 'scrypt' },
-    meta: { passwordHint: password.length },
-  };
+export function encryptKeystore(_privateKey: PrivateKey, _password: string): never {
+  throw new Error(
+    'encryptKeystore not implemented — Phase 20 (HDWL-06) will add AES-256-GCM + scrypt',
+  );
 }
 
-export function decryptKeystore(_blob: unknown, _password: string): PrivateKey {
-  return new PrivateKey('1'.repeat(64));
+export function decryptKeystore(_blob: unknown, _password: string): never {
+  throw new Error(
+    'decryptKeystore not implemented — Phase 20 (HDWL-06) will add AES-256-GCM + scrypt',
+  );
 }
 
 export function exportXpub(seed: Uint8Array, account = 0): string {
@@ -112,7 +114,7 @@ export function fromXpub(xpub: string): HDKey {
 }
 
 export function deriveAddressFromXpub(xpub: string, index: number): Address {
-  const watchKey = HDKey.fromExtendedKey(xpub);
+  const watchKey = fromXpub(xpub); // guard (xpub must not hold a private key) is in fromXpub
   // Path is relative to the xpub's depth (account level = m/44'/60'/0')
   // Absolute: m/44'/60'/0'/0/${index} — expressed as relative: m/0/${index}
   const child = watchKey.derive(`m/0/${index}`);
