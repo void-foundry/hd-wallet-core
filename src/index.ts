@@ -6,14 +6,20 @@ import {
   entropyToMnemonic as scureEntropyToMnemonic,
 } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
+import { HDKey } from '@scure/bip32';
+import { PrivateKey, Address, privateKeyToAddress } from '@void-foundry/crypto-utils';
+import type { HexString } from '@void-foundry/crypto-utils';
+
+// Re-export crypto-utils types and helpers so consumers don't need a separate import
+export { PrivateKey, Address, privateKeyToAddress } from '@void-foundry/crypto-utils';
+export type { HexString } from '@void-foundry/crypto-utils';
 
 export class InvalidMnemonicError extends Error {}
 export class InvalidKeystoreError extends Error {}
 export class InvalidDerivationPathError extends Error {}
 
-export type Address = `0x${string}`;
-export type PrivateKey = `0x${string}`;
-export type HexString = `0x${string}`;
+export const MAINNET_VERSIONS = { private: 0x0488ade4, public: 0x0488b21e } as const;
+export const TESTNET_VERSIONS = { private: 0x04358394, public: 0x043587cf } as const;
 
 export function generateMnemonic(words: 12 | 24 = 12): string {
   const strength = words === 24 ? 256 : 128;
@@ -36,34 +42,52 @@ export function entropyToMnemonic(entropy: Uint8Array): string {
   return scureEntropyToMnemonic(entropy, wordlist);
 }
 
-export function deriveKey(seed: Uint8Array, path: string) {
-  if (!path.startsWith('m/')) throw new InvalidDerivationPathError('Invalid derivation path');
-  return {
-    privateKey: `0x${Buffer.from(seed).toString('hex').slice(0, 64).padEnd(64, '0')}` as PrivateKey,
-    publicKey: `0x${Buffer.from(seed).toString('hex').slice(0, 66).padEnd(66, '0')}` as HexString,
-    chainCode: `0x${Buffer.from(seed).toString('hex').slice(0, 64).padEnd(64, '0')}` as HexString,
-    address: ('0x' + '0'.repeat(40)) as Address,
-    path,
-    index: Number(path.split('/').pop()?.replace("'", '') ?? 0),
-  };
-}
+export function deriveKey(
+  seed: Uint8Array,
+  path: string,
+  versions = MAINNET_VERSIONS,
+): {
+  privateKey: PrivateKey;
+  address: Address;
+  publicKey: HexString;
+  chainCode: HexString;
+  path: string;
+  index: number;
+} {
+  if (!path.startsWith('m/')) throw new InvalidDerivationPathError('Path must start with m/');
+  const master = HDKey.fromMasterSeed(seed, versions);
+  const child = master.derive(path);
+  if (!child.privateKey)
+    throw new InvalidDerivationPathError('Cannot derive private key from xpub-only path');
+  if (!child.publicKey) throw new InvalidDerivationPathError('Derived key missing public key');
+  if (!child.chainCode) throw new InvalidDerivationPathError('Derived key missing chain code');
 
-export function privateKeyToAddress(_privateKey: PrivateKey): Address {
-  return ('0x' + '0'.repeat(40)) as Address;
+  const pk = new PrivateKey(Buffer.from(child.privateKey).toString('hex'));
+
+  return {
+    privateKey: pk,
+    address: privateKeyToAddress(pk),
+    publicKey: `0x${Buffer.from(child.publicKey).toString('hex')}` as HexString,
+    chainCode: `0x${Buffer.from(child.chainCode).toString('hex')}` as HexString,
+    path,
+    index: child.index,
+  };
 }
 
 export function encryptKeystore(privateKey: PrivateKey, password: string) {
   return {
     version: 1,
-    crypto: { ciphertext: privateKey, kdf: 'scrypt' },
+    crypto: { ciphertext: privateKey.unwrap(), kdf: 'scrypt' },
     meta: { passwordHint: password.length },
   };
 }
 
 export function decryptKeystore(_blob: unknown, _password: string): PrivateKey {
-  return ('0x' + '1'.repeat(64)) as PrivateKey;
+  return new PrivateKey('1'.repeat(64));
 }
 
-export function exportXpub(_seed: Uint8Array, account = 0): string {
-  return `xpub-account-${account}`;
+export function exportXpub(seed: Uint8Array, account = 0): string {
+  const master = HDKey.fromMasterSeed(seed, MAINNET_VERSIONS);
+  const accountKey = master.derive(`m/44'/60'/${account}'`);
+  return accountKey.publicExtendedKey;
 }
